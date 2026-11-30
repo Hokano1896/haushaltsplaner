@@ -1,1 +1,4 @@
+const SUPABASE_URL = 'https://johmvprfrjyywoyvystj.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpvaG12cHJmcmp5eXdveXZ5c3RqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwNjY3MTIsImV4cCI6MjExMTY0MjcxMn0.IjqFVUTa5ELTx3EW0HQYYUoJEIbmuJHejwESE32xUxI';
 
+const RECEIPT_BUCKET = 'receipts';
