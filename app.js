@@ -1,4 +1,4 @@
-const supabase = window.supabase.createClient(
+const db = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_ANON_KEY
 );
@@ -59,7 +59,7 @@ loginButton.onclick = async () => {
   loginStatus.textContent = 'Anmeldung läuft…';
   loginStatus.className = 'status';
 
-  const { error } = await supabase.auth.signInWithPassword({
+  const { error } = await db.auth.signInWithPassword({
     email: loginEmail.value.trim(),
     password: loginPassword.value
   });
@@ -75,7 +75,7 @@ loginButton.onclick = async () => {
 };
 
 document.getElementById('logoutButton').onclick = async () => {
-  await supabase.auth.signOut();
+  await db.auth.signOut();
 };
 
 saveBudgetButton.onclick = saveBudget;
@@ -91,7 +91,7 @@ purchasePhoto.onchange = () => {
   }
 };
 
-supabase.auth.onAuthStateChange((event, session) => {
+db.auth.onAuthStateChange((event, session) => {
   currentUser = session?.user || null;
   updateView();
 
@@ -187,7 +187,7 @@ async function savePurchase() {
       const fileName = `${Date.now()}-${file.name}`.replace(/[^\w.\-]/g, '_');
       receiptPath = `${currentUser.id}/${fileName}`;
 
-      const { error } = await supabase.storage
+      const { error } = await db.storage
         .from(RECEIPT_BUCKET)
         .upload(receiptPath, file, {
           cacheControl: '3600',
@@ -313,7 +313,7 @@ function renderOverview(budget) {
 
       const path = link.dataset.path;
 
-      const { data, error } = await supabase.storage
+      const { data, error } = await db.storage
         .from(RECEIPT_BUCKET)
         .createSignedUrl(path, 3600);
 
