@@ -144,7 +144,7 @@ async function saveBudget() {
 
   const month = formatDate(getMonthStart(currentMonth));
 
-  const { data, error } = await supabase
+  const { data, error } = await db
     .from('household_settings')
     .upsert({
       month,
@@ -200,7 +200,7 @@ async function savePurchase() {
       }
     }
 
-    const { error } = await supabase
+    const { error } = await db
       .from('purchases')
       .insert({
         purchase_date: purchaseDate.value,
@@ -233,7 +233,7 @@ async function loadMonth() {
   const start = formatDate(getMonthStart(currentMonth));
   const end = formatDate(getMonthEnd(currentMonth));
 
-  const settingsResult = await supabase
+  const settingsResult = await db
     .from('household_settings')
     .select('monthly_budget')
     .eq('month', start)
@@ -242,7 +242,7 @@ async function loadMonth() {
   const budget = settingsResult.data?.monthly_budget || 0;
   budgetInput.value = Number(budget).toFixed(2).replace('.', ',');
 
-  const purchasesResult = await supabase
+  const purchasesResult = await db
     .from('purchases')
     .select('id, purchase_date, amount, note, receipt_path')
     .gte('purchase_date', start)
