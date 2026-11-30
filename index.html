@@ -1,1 +1,112 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Haushaltsplaner</title>
 
+  <link rel="apple-touch-icon" sizes="180x180" type="image/png"
+        href="./icon.png?v=2">
+  <meta name="apple-mobile-web-app-title" content="Einkauf">
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="loginView" class="view hidden">
+    <div class="card">
+      <h1>Haushaltsplaner</h1>
+      <label for="loginEmail">E-Mail</label>
+      <input id="loginEmail" type="email" autocomplete="email">
+
+      <label for="loginPassword">Passwort</label>
+      <input id="loginPassword" type="password" autocomplete="current-password">
+
+      <button id="loginButton">Anmelden</button>
+      <div id="loginStatus" class="status"></div>
+    </div>
+  </div>
+
+  <div id="appView" class="view hidden">
+    <header>
+      <h1>🛒 Haushaltsplaner</h1>
+      <button id="logoutButton" class="small">Abmelden</button>
+    </header>
+
+    <section class="card">
+      <h2>Monat</h2>
+
+      <div class="row">
+        <button id="previousMonth" class="small">←</button>
+        <input id="monthInput" type="month">
+        <button id="nextMonth" class="small">→</button>
+      </div>
+
+      <label for="budgetInput">Monatsbudget</label>
+      <input id="budgetInput" type="text" inputmode="decimal">
+
+      <button id="saveBudgetButton">Budget speichern</button>
+    </section>
+
+    <section class="card">
+      <h2>Einkauf erfassen</h2>
+
+      <label for="purchaseDate">Datum</label>
+      <input id="purchaseDate" type="date">
+
+      <label for="purchaseAmount">Summe in Euro</label>
+      <input id="purchaseAmount" type="text" inputmode="decimal" placeholder="z. B. 23,45">
+
+      <label for="purchaseNote">Notiz</label>
+      <textarea id="purchaseNote" placeholder="z. B. Essen gegangen"></textarea>
+
+      <label for="purchasePhoto">Belegfoto</label>
+      <input id="purchasePhoto" type="file" accept="image/*" capture="environment">
+
+      <img id="photoPreview" class="preview hidden" alt="Belegvorschau">
+
+      <button id="savePurchaseButton">Speichern</button>
+      <div id="purchaseStatus" class="status"></div>
+    </section>
+
+    <section class="card">
+      <h2>Übersicht</h2>
+
+      <div class="summary">
+        <div>
+          <span>Budget</span>
+          <strong id="budgetSummary">0,00 €</strong>
+        </div>
+        <div>
+          <span>Ausgaben</span>
+          <strong id="spentSummary">0,00 €</strong>
+        </div>
+        <div>
+          <span>Rest</span>
+          <strong id="remainingSummary">0,00 €</strong>
+        </div>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Tag</th>
+            <th>Ausgaben</th>
+            <th>Notiz</th>
+            <th>Beleg</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="overviewBody"></tbody>
+      </table>
+    </section>
+
+    <div class="copyright">
+      © <span id="copyrightYear"></span> Tomasz Gorlicki. Alle Rechte vorbehalten.
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
