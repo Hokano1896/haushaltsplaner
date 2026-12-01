@@ -1,118 +1,21 @@
-const db = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_ANON_KEY
-);
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 let currentUser = null;
-let currentMonth = new Date();
-let purchases = [];
+let currentMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+let monthPurchases = [];
 
-const loginView = document.getElementById('loginView');
-const appView = document.getElementById('appView');
+const $ = id => document.getElementById(id);
 
-const loginEmail = document.getElementById('loginEmail');
-const loginPassword = document.getElementById('loginPassword');
-const loginButton = document.getElementById('loginButton');
-const loginStatus = document.getElementById('loginStatus');
+function pad(n) {
+  return String(n).padStart(2, '0');
+}
 
-const monthInput = document.getElementById('monthInput');
-const budgetInput = document.getElementById('budgetInput');
-const saveBudgetButton = document.getElementById('saveBudgetButton');
-
-const purchaseDate = document.getElementById('purchaseDate');
-const purchaseAmount = document.getElementById('purchaseAmount');
-const purchaseNote = document.getElementById('purchaseNote');
-const purchasePhoto = document.getElementById('purchasePhoto');
-const photoPreview = document.getElementById('photoPreview');
-const savePurchaseButton = document.getElementById('savePurchaseButton');
-const purchaseStatus = document.getElementById('purchaseStatus');
-
-const overviewBody = document.getElementById('overviewBody');
-const budgetSummary = document.getElementById('budgetSummary');
-const spentSummary = document.getElementById('spentSummary');
-const remainingSummary = document.getElementById('remainingSummary');
-
-document.getElementById('copyrightYear').textContent = new Date().getFullYear();
-
-purchaseDate.value = formatDate(new Date());
-monthInput.value = getMonthValue(currentMonth);
-
-document.getElementById('previousMonth').onclick = () => {
-  currentMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1);
-  monthInput.value = getMonthValue(currentMonth);
-  loadMonth();
-};
-
-document.getElementById('nextMonth').onclick = () => {
-  currentMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1);
-  monthInput.value = getMonthValue(currentMonth);
-  loadMonth();
-};
-
-monthInput.onchange = () => {
-  const [year, month] = monthInput.value.split('-');
-  currentMonth = new Date(Number(year), Number(month) - 1, 1);
-  loadMonth();
-};
-
-document.getElementById('loginForm').addEventListener('submit', async (event) => {
-  event.preventDefault();
-
-  loginStatus.textContent = 'Anmeldung läuft…';
-  loginStatus.className = 'status';
-
-  const { error } = await db.auth.signInWithPassword({
-    email: loginEmail.value.trim(),
-    password: loginPassword.value
-  });
-
-  if (error) {
-    loginStatus.textContent = error.message;
-    loginStatus.className = 'status error';
-    return;
-  }
-
-  loginStatus.textContent = '';
-});
-
-document.getElementById('logoutButton').onclick = async () => {
-  await db.auth.signOut();
-};
-
-saveBudgetButton.onclick = saveBudget;
-
-savePurchaseButton.onclick = savePurchase;
-
-purchasePhoto.onchange = () => {
-  const file = purchasePhoto.files[0];
-
-  if (file) {
-    photoPreview.src = URL.createObjectURL(file);
-    photoPreview.classList.remove('hidden');
-  }
-};
-
-db.auth.onAuthStateChange((event, session) => {
-  currentUser = session?.user || null;
-  updateView();
-
-  if (currentUser) {
-    loadMonth();
-  }
-});
-
-function updateView() {
-  if (currentUser) {
-    loginView.classList.add('hidden');
-    appView.classList.remove('hidden');
-  } else {
-    appView.classList.add('hidden');
-    loginView.classList.remove('hidden');
-  }
+function formatDate(date) {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
 function getMonthValue(date) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}`;
 }
 
 function getMonthStart(date) {
@@ -123,11 +26,9 @@ function getMonthEnd(date) {
   return new Date(date.getFullYear(), date.getMonth() + 1, 0);
 }
 
-function formatDate(date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+function formatDateDE(isoDate) {
+  const [y, m, d] = isoDate.split('-');
+  return `${d}.${m}.${y}`;
 }
 
 function parseAmount(value) {
@@ -138,51 +39,148 @@ function formatEuro(value) {
   return `${Number(value || 0).toFixed(2).replace('.', ',')} €`;
 }
 
-async function saveBudget() {
-  const budget = parseAmount(budgetInput.value);
+function el(tag, text, className) {
+  const e = document.createElement(tag);
+  if (text !== undefined && text !== null) e.textContent = text;
+  if (className) e.className = className;
+  return e;
+}
+
+function showMessage(element, text, type) {
+  element.textContent = text;
+  element.className = `status ${type || ''}`;
+}
+
+$('copyrightYear').textContent = new Date().getFullYear();
+$('purchaseDate').value = formatDate(new Date());
+$('monthInput').value = getMonthValue(currentMonth);
+$('entriesMonth').value = getMonthValue(currentMonth);
+
+function showTab(name) {
+  document.querySelectorAll('.tab-button').forEach(button => {
+    button.classList.toggle('active', button.dataset.tab === name);
+  });
+
+  document.querySelectorAll('.tab-panel').forEach(panel => {
+    panel.classList.toggle('hidden', panel.id !== `tab-${name}`);
+  });
+
+  $('monthBar').classList.toggle('hidden', name === 'entries');
+
+  if (name === 'entries') {
+    loadEntries();
+  }
+}
+
+document.querySelectorAll('.tab-button').forEach(button => {
+  button.onclick = () => showTab(button.dataset.tab);
+});
+
+$('previousMonth').onclick = () => {
+  currentMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1);
+  $('monthInput').value = getMonthValue(currentMonth);
+  loadMonth();
+};
+
+$('nextMonth').onclick = () => {
+  currentMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1);
+  $('monthInput').value = getMonthValue(currentMonth);
+  loadMonth();
+};
+
+$('monthInput').onchange = () => {
+  if (!$('monthInput').value) return;
+  const [year, month] = $('monthInput').value.split('-');
+  currentMonth = new Date(Number(year), Number(month) - 1, 1);
+  loadMonth();
+};
+
+$('loginForm').addEventListener('submit', async (event) => {
+  event.preventDefault();
+
+  showMessage($('loginStatus'), 'Anmeldung läuft…', '');
+
+  const { error } = await db.auth.signInWithPassword({
+    email: $('loginEmail').value.trim(),
+    password: $('loginPassword').value
+  });
+
+  if (error) {
+    showMessage($('loginStatus'), error.message, 'error');
+    return;
+  }
+
+  showMessage($('loginStatus'), '', '');
+});
+
+$('logoutButton').onclick = async () => {
+  await db.auth.signOut();
+};
+
+db.auth.onAuthStateChange((event, session) => {
+  currentUser = session?.user || null;
+  updateView();
+
+  if (currentUser) {
+    setTimeout(() => loadMonth(), 0);
+  }
+});
+
+function updateView() {
+  $('loginView').classList.toggle('hidden', !!currentUser);
+  $('appView').classList.toggle('hidden', !currentUser);
+}
+
+$('photoPreview').classList.add('hidden');
+
+$('purchasePhoto').onchange = () => {
+  const file = $('purchasePhoto').files[0];
+
+  if (file) {
+    $('photoPreview').src = URL.createObjectURL(file);
+    $('photoPreview').classList.remove('hidden');
+  }
+};
+
+$('saveBudgetButton').onclick = async () => {
+  const budget = parseAmount($('budgetInput').value);
 
   if (!isFinite(budget) || budget < 0) {
-    showMessage(purchaseStatus, 'Bitte ein gültiges Budget eingeben.', 'error');
+    showMessage($('budgetStatus'), 'Bitte ein gültiges Budget eingeben.', 'error');
     return;
   }
 
   const month = formatDate(getMonthStart(currentMonth));
 
-  const { data, error } = await db
+  const { error } = await db
     .from('household_settings')
-    .upsert({
-      month,
-      monthly_budget: budget
-    }, {
-      onConflict: 'month'
-    })
-    .select();
+    .upsert({ month, monthly_budget: budget }, { onConflict: 'month' });
 
   if (error) {
-    showMessage(purchaseStatus, error.message, 'error');
+    showMessage($('budgetStatus'), error.message, 'error');
     return;
   }
 
-  showMessage(purchaseStatus, 'Budget gespeichert.', 'ok');
+  showMessage($('budgetStatus'), 'Budget gespeichert.', 'ok');
   loadMonth();
-}
+};
 
-async function savePurchase() {
-  const amount = parseAmount(purchaseAmount.value);
-  const file = purchasePhoto.files[0];
+$('savePurchaseButton').onclick = async () => {
+  const amount = parseAmount($('purchaseAmount').value);
+  const file = $('purchasePhoto').files[0];
 
-  if (!purchaseDate.value) {
-    showMessage(purchaseStatus, 'Bitte Datum auswählen.', 'error');
+  if (!$('purchaseDate').value) {
+    showMessage($('purchaseStatus'), 'Bitte Datum auswählen.', 'error');
     return;
   }
 
   if (!isFinite(amount) || amount <= 0) {
-    showMessage(purchaseStatus, 'Bitte eine gültige Summe eingeben.', 'error');
+    showMessage($('purchaseStatus'), 'Bitte eine gültige Summe eingeben.', 'error');
     return;
   }
 
-  savePurchaseButton.disabled = true;
-  showMessage(purchaseStatus, 'Einkauf wird gespeichert…', '');
+  $('savePurchaseButton').disabled = true;
+  showMessage($('purchaseStatus'), 'Einkauf wird gespeichert…', '');
 
   let receiptPath = null;
 
@@ -199,39 +197,34 @@ async function savePurchase() {
           contentType: file.type
         });
 
-      if (error) {
-        throw error;
-      }
+      if (error) throw error;
     }
 
     const { error } = await db
       .from('purchases')
       .insert({
-        purchase_date: purchaseDate.value,
+        purchase_date: $('purchaseDate').value,
         amount,
-        note: purchaseNote.value.trim(),
+        note: $('purchaseNote').value.trim(),
         receipt_path: receiptPath
       });
 
-    if (error) {
-      throw error;
-    }
+    if (error) throw error;
 
-    purchaseAmount.value = '';
-    purchaseNote.value = '';
-    purchasePhoto.value = '';
-    photoPreview.classList.add('hidden');
-    photoPreview.src = '';
+    $('purchaseAmount').value = '';
+    $('purchaseNote').value = '';
+    $('purchasePhoto').value = '';
+    $('photoPreview').classList.add('hidden');
+    $('photoPreview').src = '';
 
-    showMessage(purchaseStatus, 'Einkauf gespeichert.', 'ok');
+    showMessage($('purchaseStatus'), 'Einkauf gespeichert.', 'ok');
     loadMonth();
-
   } catch (error) {
-    showMessage(purchaseStatus, error.message, 'error');
+    showMessage($('purchaseStatus'), error.message, 'error');
   } finally {
-    savePurchaseButton.disabled = false;
+    $('savePurchaseButton').disabled = false;
   }
-}
+};
 
 async function loadMonth() {
   const start = formatDate(getMonthStart(currentMonth));
@@ -243,8 +236,8 @@ async function loadMonth() {
     .eq('month', start)
     .maybeSingle();
 
-  const budget = settingsResult.data?.monthly_budget || 0;
-  budgetInput.value = Number(budget).toFixed(2).replace('.', ',');
+  const budget = Number(settingsResult.data?.monthly_budget || 0);
+  $('budgetInput').value = budget.toFixed(2).replace('.', ',');
 
   const purchasesResult = await db
     .from('purchases')
@@ -255,83 +248,208 @@ async function loadMonth() {
 
   if (purchasesResult.error) {
     console.error(purchasesResult.error);
+    showMessage($('budgetStatus'), purchasesResult.error.message, 'error');
     return;
   }
 
-  purchases = purchasesResult.data;
-  renderOverview(budget);
+  monthPurchases = purchasesResult.data;
+
+  const total = monthPurchases.reduce((sum, item) => sum + Number(item.amount), 0);
+
+  renderSummary(budget, total);
+  renderOverview();
 }
 
-function renderOverview(budget) {
-  overviewBody.innerHTML = '';
+function renderSummary(budget, total) {
+  const remaining = budget - total;
 
-  const daysInMonth = getMonthEnd(currentMonth).getDate();
-  let total = 0;
+  $('budgetSummary').textContent = formatEuro(budget);
+  $('spentSummary').textContent = formatEuro(total);
+  $('remainingSummary').textContent = formatEuro(remaining);
+  $('remainingSummary').className = remaining < 0 ? 'negative' : '';
+}
 
-  for (let day = 1; day <= daysInMonth; day++) {
-    const date = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day);
-    const dateValue = formatDate(date);
-
-    const dayPurchases = purchases.filter(item => item.purchase_date === dateValue);
-    const dayTotal = dayPurchases.reduce((sum, item) => sum + Number(item.amount), 0);
-
-    total += dayTotal;
-
-    const notes = dayPurchases
-      .map(item => item.note)
-      .filter(Boolean)
-      .join('; ');
-
-    const receiptCount = dayPurchases.filter(item => item.receipt_path).length;
-
-    const row = document.createElement('tr');
-    const isComplete = dayTotal > 0 && notes && receiptCount > 0;
-
-    if (!isComplete) {
-      row.className = 'incomplete';
-    }
-
-    const receiptCell = dayPurchases
-      .filter(item => item.receipt_path)
-      .map(item => `<a class="receipt-link" href="#" data-path="${item.receipt_path}">Beleg</a>`)
-      .join(' ');
-
-    row.innerHTML = `
-      <td>${String(day).padStart(2, '0')}.</td>
-      <td>${dayTotal > 0 ? formatEuro(dayTotal) : ''}</td>
-      <td>${notes || ''}</td>
-      <td>${receiptCell || ''}</td>
-      <td>${isComplete ? '✅' : '⚠️ Kein Eintrag'}</td>
-    `;
-
-    overviewBody.appendChild(row);
-  }
-
-  budgetSummary.textContent = formatEuro(budget);
-  spentSummary.textContent = formatEuro(total);
-  remainingSummary.textContent = formatEuro(budget - total);
-
-  overviewBody.querySelectorAll('.receipt-link').forEach(link => {
-    link.onclick = async event => {
+function appendReceiptLinks(cell, items) {
+  items.filter(item => item.receipt_path).forEach(item => {
+    const link = el('a', 'Beleg', 'receipt-link');
+    link.href = '#';
+    link.onclick = event => {
       event.preventDefault();
-
-      const path = link.dataset.path;
-
-      const { data, error } = await db.storage
-        .from(RECEIPT_BUCKET)
-        .createSignedUrl(path, 3600);
-
-      if (error || !data) {
-        alert('Beleg konnte nicht geöffnet werden.');
-        return;
-      }
-
-      window.open(data.signedUrl, '_blank');
+      openReceipt(item.receipt_path);
     };
+    cell.appendChild(link);
+    cell.appendChild(document.createTextNode(' '));
   });
 }
 
-function showMessage(element, text, type) {
-  element.textContent = text;
-  element.className = `status ${type}`;
+function renderOverview() {
+  const body = $('overviewBody');
+  body.replaceChildren();
+
+  const daysInMonth = getMonthEnd(currentMonth).getDate();
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateValue = formatDate(
+      new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day)
+    );
+
+    const dayItems = monthPurchases.filter(item => item.purchase_date === dateValue);
+    const dayTotal = dayItems.reduce((sum, item) => sum + Number(item.amount), 0);
+    const notes = dayItems.map(item => item.note).filter(Boolean).join('; ');
+    const hasReceipt = dayItems.some(item => item.receipt_path);
+
+    let status = '✅ Vollständig';
+    let rowClass = '';
+
+    if (!dayItems.length) {
+      status = '⚠️ Kein Eintrag';
+      rowClass = 'incomplete';
+    } else if (!notes || !hasReceipt) {
+      status = '⚠️ Notiz/Beleg fehlt';
+      rowClass = 'partial';
+    }
+
+    const row = el('tr', null, rowClass);
+    row.appendChild(el('td', `${pad(day)}.`));
+    row.appendChild(el('td', dayTotal > 0 ? formatEuro(dayTotal) : ''));
+    row.appendChild(el('td', notes));
+
+    const receiptCell = el('td');
+    appendReceiptLinks(receiptCell, dayItems);
+    row.appendChild(receiptCell);
+
+    row.appendChild(el('td', status));
+    body.appendChild(row);
+  }
+}
+
+$('entriesMonth').onchange = loadEntries;
+$('entriesSort').onchange = loadEntries;
+
+$('allMonthsButton').onclick = () => {
+  $('entriesMonth').value = '';
+  loadEntries();
+};
+
+async function loadEntries() {
+  let query = db
+    .from('purchases')
+    .select('id, purchase_date, amount, note, receipt_path');
+
+  if ($('entriesMonth').value) {
+    const [year, month] = $('entriesMonth').value.split('-').map(Number);
+    const first = `${year}-${pad(month)}-01`;
+    const last = formatDate(new Date(year, month, 0));
+    query = query.gte('purchase_date', first).lte('purchase_date', last);
+  }
+
+  const ascending = $('entriesSort').value === 'asc';
+  const { data, error } = await query.order('purchase_date', { ascending });
+
+  if (error) {
+    showMessage($('entriesStatus'), error.message, 'error');
+    return;
+  }
+
+  showMessage($('entriesStatus'), '', '');
+
+  const body = $('entriesBody');
+  body.replaceChildren();
+
+  const total = data.reduce((sum, item) => sum + Number(item.amount), 0);
+  $('entriesSummary').textContent =
+    `${data.length} Einträge · Summe ${formatEuro(total)}`;
+
+  if (!data.length) {
+    const row = el('tr');
+    const cell = el('td', 'Keine Einträge gefunden.');
+    cell.colSpan = 5;
+    row.appendChild(cell);
+    body.appendChild(row);
+    return;
+  }
+
+  data.forEach(item => {
+    const row = el('tr');
+    row.appendChild(el('td', formatDateDE(item.purchase_date)));
+    row.appendChild(el('td', formatEuro(item.amount)));
+    row.appendChild(el('td', item.note || ''));
+
+    const receiptCell = el('td');
+    appendReceiptLinks(receiptCell, [item]);
+    row.appendChild(receiptCell);
+
+    const actionCell = el('td', null, 'actions');
+
+    const dateButton = el('button', 'Datum', 'table-button');
+    dateButton.type = 'button';
+    dateButton.onclick = () => changeEntryDate(item);
+
+    const deleteButton = el('button', 'Löschen', 'table-button danger');
+    deleteButton.type = 'button';
+    deleteButton.onclick = () => deleteEntry(item);
+
+    actionCell.append(dateButton, deleteButton);
+    row.appendChild(actionCell);
+    body.appendChild(row);
+  });
+}
+
+async function deleteEntry(item) {
+  const text = `${formatDateDE(item.purchase_date)} – ${formatEuro(item.amount)}`;
+  if (!confirm(`Eintrag wirklich löschen?\n${text}`)) return;
+
+  if (item.receipt_path) {
+    await db.storage.from(RECEIPT_BUCKET).remove([item.receipt_path]);
+  }
+
+  const { error } = await db.from('purchases').delete().eq('id', item.id);
+
+  if (error) {
+    showMessage($('entriesStatus'), error.message, 'error');
+    return;
+  }
+
+  loadEntries();
+  loadMonth();
+}
+
+async function changeEntryDate(item) {
+  const input = prompt('Neues Datum im Format TT.MM.JJJJ:');
+  if (!input) return;
+
+  const match = input.trim().match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+
+  if (!match) {
+    alert('Bitte das Datum so eingeben: 30.11.2026');
+    return;
+  }
+
+  const newDate = `${match[3]}-${pad(match[2])}-${pad(match[1])}`;
+
+  const { error } = await db
+    .from('purchases')
+    .update({ purchase_date: newDate })
+    .eq('id', item.id);
+
+  if (error) {
+    showMessage($('entriesStatus'), error.message, 'error');
+    return;
+  }
+
+  loadEntries();
+  loadMonth();
+}
+
+async function openReceipt(path) {
+  const { data, error } = await db.storage
+    .from(RECEIPT_BUCKET)
+    .createSignedUrl(path, 3600);
+
+  if (error || !data) {
+    alert('Beleg konnte nicht geöffnet werden.');
+    return;
+  }
+
+  window.open(data.signedUrl, '_blank');
 }
