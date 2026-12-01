@@ -71,7 +71,7 @@ document.getElementById('loginForm').addEventListener('submit', async event => {
   }
 
   loginStatus.textContent = '';
-  loginPassword.value = '';
+  
 };
 
 document.getElementById('logoutButton').onclick = async () => {
