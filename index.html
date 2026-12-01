@@ -34,9 +34,9 @@
     </header>
 
     <nav class="tabs">
-      <button type="button" class="tab-button active" data-tab="budget">Budget</button>
-      <button type="button" class="tab-button" data-tab="overview">Übersicht</button>
-      <button type="button" class="tab-button" data-tab="entries">Einkäufe</button>
+      <button type="button" class="tab-button" data-target="budgetSection">Budget</button>
+      <button type="button" class="tab-button" data-target="overviewSection">Übersicht</button>
+      <button type="button" class="tab-button" data-target="purchasesSection">Einkäufe</button>
     </nav>
 
     <div id="monthBar" class="card">
@@ -47,7 +47,7 @@
       </div>
     </div>
 
-    <section id="tab-budget" class="tab-panel">
+    <section id="budgetSection" class="card tab-section">
       <div class="card">
         <h2>Monatsbudget</h2>
 
@@ -95,7 +95,7 @@
       </div>
     </section>
 
-    <section id="tab-overview" class="tab-panel hidden">
+    <section id="overviewSection" class="card tab-section">
       <div class="card">
         <h2>Übersicht</h2>
         <div class="table-wrap">
@@ -115,7 +115,7 @@
       </div>
     </section>
 
-    <section id="tab-entries" class="tab-panel hidden">
+    <section id="purchasesSection" class="card tab-section">
       <div class="card">
         <h2>Alle Einkäufe</h2>
 
