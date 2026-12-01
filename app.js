@@ -27,12 +27,12 @@ const photoPreview = document.getElementById('photoPreview');
 const savePurchaseButton = document.getElementById('savePurchaseButton');
 const purchaseStatus = document.getElementById('purchaseStatus');
 
-const overviewBody = document.getElementById('overviewBody');
-const budgetSummary = document.getElementById('budgetSummary');
-const spentSummary = document.getElementById('spentSummary');
-const remainingSummary = document.getElementById('remainingSummary');
+const overviewBody = ById('overviewBody');
+const budgetSummary = ById('budgetSummary');
+const spentSummary = ById('spentSummary');
+const remainingSummary = ById('remainingSummary');
 
-document.getElementById('copyrightYear').textContent = new Date().getFullYear();
+ById('copyrightYear').textContent = new Date().getFullYear();
 
 purchaseDate.valueAsDate = new Date();
 monthInput.value = getMonthValue(currentMonth);
@@ -57,6 +57,7 @@ monthInput.onchange = () => {
 
 document.getElementById('loginForm').addEventListener('submit', async event => {
   event.preventDefault();
+});  
 
   const { error } = await db.auth.signInWithPassword({
     email: loginEmail.value.trim(),
