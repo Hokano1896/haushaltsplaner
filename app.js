@@ -55,9 +55,11 @@ monthInput.onchange = () => {
   loadMonth();
 };
 
-document.getElementById('loginForm').addEventListener('submit', async event => {
+document.getElementById('loginForm').addEventListener('submit', async (event) => {
   event.preventDefault();
-});  
+
+  loginStatus.textContent = 'Anmeldung läuft…';
+  loginStatus.className = 'status';
 
   const { error } = await db.auth.signInWithPassword({
     email: loginEmail.value.trim(),
@@ -71,8 +73,7 @@ document.getElementById('loginForm').addEventListener('submit', async event => {
   }
 
   loginStatus.textContent = '';
-  
-};
+});
 
 document.getElementById('logoutButton').onclick = async () => {
   await db.auth.signOut();
