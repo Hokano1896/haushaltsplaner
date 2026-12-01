@@ -27,14 +27,14 @@ const photoPreview = document.getElementById('photoPreview');
 const savePurchaseButton = document.getElementById('savePurchaseButton');
 const purchaseStatus = document.getElementById('purchaseStatus');
 
-const overviewBody = ById('overviewBody');
-const budgetSummary = ById('budgetSummary');
-const spentSummary = ById('spentSummary');
-const remainingSummary = ById('remainingSummary');
+const overviewBody = document.getElementById('overviewBody');
+const budgetSummary = document.getElementById('budgetSummary');
+const spentSummary = document.getElementById('spentSummary');
+const remainingSummary = document.getElementById('remainingSummary');
 
-ById('copyrightYear').textContent = new Date().getFullYear();
+document.getElementById('copyrightYear').textContent = new Date().getFullYear();
 
-purchaseDate.valueAsDate = new Date();
+purchaseDate.value = formatDate(new Date());
 monthInput.value = getMonthValue(currentMonth);
 
 document.getElementById('previousMonth').onclick = () => {
