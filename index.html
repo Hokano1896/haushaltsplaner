@@ -41,6 +41,18 @@
       <button type="button" class="tab-button" data-target="purchasesSection">Einkäufe</button>
     </nav>
 
+    <div id="sparBox" class="card hidden">
+      <h2>Gespartes</h2>
+
+      <p>Gespart: <strong class="spar-total">0,00 €</strong></p>
+
+      <label for="entnahmeBetrag">Entnommener Betrag in Euro</label>
+      <input id="entnahmeBetrag" type="text" inputmode="decimal" placeholder="z. B. 10,00">
+
+      <button type="button" id="entnehmenButton">Entnehmen</button>
+      <p>„Entnehmen“ setzt den Sparschwein-Stand auf 0,00 € zurück.</p>
+    </div>
+
     <div id="monthBar" class="card">
       <div class="row">
         <button type="button" id="previousMonth" class="small">←</button>
@@ -68,6 +80,8 @@
           </div>
         </div>
 
+        <p>Sparschwein: <strong class="spar-total">0,00 €</strong></p>
+
         <label for="budgetInput">Budget ändern</label>
         <input id="budgetInput" type="text" inputmode="decimal" placeholder="z. B. 600,00">
 
@@ -83,6 +97,9 @@
 
         <label for="purchaseAmount">Summe in Euro</label>
         <input id="purchaseAmount" type="text" inputmode="decimal" placeholder="z. B. 23,45">
+
+        <label for="restgeldInput">Restgeld fürs Sparschwein (optional)</label>
+        <input id="restgeldInput" type="text" inputmode="decimal" placeholder="z. B. 1,55">
 
         <label for="purchaseNote">Notiz</label>
         <textarea id="purchaseNote" placeholder="z. B. Essen gegangen"></textarea>
