@@ -7,25 +7,28 @@
 
   <link rel="apple-touch-icon" sizes="180x180" type="image/png"
         href="./icon.png?v=2">
-  <meta name="apple-mobile-web-app-title" content="Einkauf">
+  <meta name="apple-mobile-web-app-title" content="Einkauf"> 
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <div id="loginView" class="view hidden">
-    <div class="card">
-      <h1>Haushaltsplaner</h1>
-      <label for="loginEmail">E-Mail</label>
-      <input id="loginEmail" type="email" autocomplete="email">
+  <form id="loginForm" class="card">
+    <h1>Haushaltsplaner</h1>
 
-      <label for="loginPassword">Passwort</label>
-      <input id="loginPassword" type="password" autocomplete="current-password">
+    <label for="loginEmail">E-Mail</label>
+    <input id="loginEmail" name="username" type="email"
+           autocomplete="username" required>
 
-      <button id="loginButton">Anmelden</button>
-      <div id="loginStatus" class="status"></div>
-    </div>
-  </div>
+    <label for="loginPassword">Passwort</label>
+    <input id="loginPassword" name="password" type="password"
+           autocomplete="current-password" required>
+
+    <button id="loginButton" type="submit">Anmelden</button>
+    <div id="loginStatus" class="status"></div>
+  </form>
+</div>
 
   <div id="appView" class="view hidden">
     <header>
