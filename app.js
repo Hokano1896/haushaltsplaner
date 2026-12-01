@@ -56,24 +56,24 @@ $('purchaseDate').value = formatDate(new Date());
 $('monthInput').value = getMonthValue(currentMonth);
 $('entriesMonth').value = getMonthValue(currentMonth);
 
-function showTab(name) {
+function showTab(id) {
+  document.querySelectorAll('.tab-section').forEach(section => {
+    section.classList.toggle('hidden', section.id !== id);
+  });
+
   document.querySelectorAll('.tab-button').forEach(button => {
-    button.classList.toggle('active', button.dataset.tab === name);
+    button.classList.toggle('active', button.dataset.target === id);
   });
 
-  document.querySelectorAll('.tab-panel').forEach(panel => {
-    panel.classList.toggle('hidden', panel.id !== `tab-${name}`);
-  });
+  $('monthBar').classList.toggle('hidden', id === 'purchasesSection');
 
-  $('monthBar').classList.toggle('hidden', name === 'entries');
-
-  if (name === 'entries') {
+  if (id === 'purchasesSection') {
     loadEntries();
   }
 }
 
 document.querySelectorAll('.tab-button').forEach(button => {
-  button.onclick = () => showTab(button.dataset.tab);
+  button.addEventListener('click', () => showTab(button.dataset.target));
 });
 
 $('previousMonth').onclick = () => {
@@ -453,3 +453,5 @@ async function openReceipt(path) {
 
   window.open(data.signedUrl, '_blank');
 }
+
+showTab('budgetSection');
