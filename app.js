@@ -55,9 +55,8 @@ monthInput.onchange = () => {
   loadMonth();
 };
 
-loginButton.onclick = async () => {
-  loginStatus.textContent = 'Anmeldung läuft…';
-  loginStatus.className = 'status';
+document.getElementById('loginForm').addEventListener('submit', async event => {
+  event.preventDefault();
 
   const { error } = await db.auth.signInWithPassword({
     email: loginEmail.value.trim(),
