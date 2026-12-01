@@ -4,6 +4,7 @@ let currentUser = null;
 let currentMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 let monthPurchases = [];
 let sparLoadId = 0;
+let monthLoadId = 0;
 
 const $ = id => document.getElementById(id);
 
@@ -38,7 +39,6 @@ function parseAmount(value) {
 
 function parseSparCents(value) {
   const text = String(value).trim();
-
   if (!/^\d{1,8}(?:[.,]\d{1,2})?$/.test(text)) return null;
 
   const [euros, decimals = ''] = text.replace(',', '.').split('.');
@@ -80,6 +80,10 @@ function showTab(id) {
 
   if (currentUser && (id === 'budgetSection' || id === 'overviewSection')) {
     renderSpar();
+  }
+
+  if (id === 'budgetSection' && currentUser) {
+    loadMonth();
   }
 
   if (id === 'purchasesSection') {
@@ -145,6 +149,7 @@ db.auth.onAuthStateChange((event, session) => {
     }, 0);
   } else {
     sparLoadId++;
+    monthLoadId++;
     setSparDisplay('—');
   }
 });
@@ -291,46 +296,80 @@ $('savePurchaseButton').onclick = async () => {
 };
 
 async function loadMonth() {
+  if (!currentUser) return;
+
+  const loadId = ++monthLoadId;
+  const userId = currentUser.id;
   const start = formatDate(getMonthStart(currentMonth));
   const end = formatDate(getMonthEnd(currentMonth));
 
-  const settingsResult = await db
-    .from('household_settings')
-    .select('monthly_budget')
-    .eq('month', start)
-    .maybeSingle();
+  const [settingsResult, purchasesResult, savingsResult] = await Promise.all([
+    db
+      .from('household_settings')
+      .select('monthly_budget')
+      .eq('month', start)
+      .maybeSingle(),
+
+    db
+      .from('purchases')
+      .select('id, purchase_date, amount, note, receipt_path')
+      .gte('purchase_date', start)
+      .lte('purchase_date', end)
+      .order('purchase_date', { ascending: true }),
+
+    getGespartCents({ start, end })
+      .then(cents => ({ cents, error: null }))
+      .catch(error => ({ cents: null, error }))
+  ]);
+
+  if (loadId !== monthLoadId || currentUser?.id !== userId) return;
+
+  if (settingsResult.error || purchasesResult.error) {
+    const error = settingsResult.error || purchasesResult.error;
+    console.error(error);
+    showMessage($('budgetStatus'), error.message, 'error');
+    $('remainingSummary').textContent = 'Nicht verfügbar';
+    $('remainingSummary').className = '';
+    return;
+  }
 
   const budget = Number(settingsResult.data?.monthly_budget || 0);
   $('budgetInput').value = budget.toFixed(2).replace('.', ',');
 
-  const purchasesResult = await db
-    .from('purchases')
-    .select('id, purchase_date, amount, note, receipt_path')
-    .gte('purchase_date', start)
-    .lte('purchase_date', end)
-    .order('purchase_date', { ascending: true });
+  monthPurchases = purchasesResult.data;
+  const total = monthPurchases.reduce(
+    (sum, item) => sum + Number(item.amount),
+    0
+  );
 
-  if (purchasesResult.error) {
-    console.error(purchasesResult.error);
-    showMessage($('budgetStatus'), purchasesResult.error.message, 'error');
-    return;
+  if (savingsResult.error) {
+    console.error(
+      'Restgeld für den Monat konnte nicht geladen werden:',
+      savingsResult.error
+    );
   }
 
-  monthPurchases = purchasesResult.data;
-
-  const total = monthPurchases.reduce((sum, item) => sum + Number(item.amount), 0);
-
-  renderSummary(budget, total);
+  renderSummary(budget, total, savingsResult.cents);
   renderOverview();
 }
 
-function renderSummary(budget, total) {
-  const remaining = budget - total;
-
+function renderSummary(budget, total, savedThisMonthCents) {
   $('budgetSummary').textContent = formatEuro(budget);
   $('spentSummary').textContent = formatEuro(total);
-  $('remainingSummary').textContent = formatEuro(remaining);
-  $('remainingSummary').className = remaining < 0 ? 'negative' : '';
+
+  const remainingSummary = $('remainingSummary');
+
+  if (savedThisMonthCents === null) {
+    remainingSummary.textContent = 'Nicht verfügbar';
+    remainingSummary.className = '';
+    return;
+  }
+
+  const remainingCents =
+    Math.round(budget * 100) - Math.round(total * 100) - savedThisMonthCents;
+
+  remainingSummary.textContent = formatEuro(remainingCents / 100);
+  remainingSummary.className = remainingCents < 0 ? 'negative' : '';
 }
 
 function appendReceiptLinks(cell, items) {
@@ -524,7 +563,7 @@ function setSparDisplay(text) {
   });
 }
 
-async function getGespartCents() {
+async function getGespartCents(month = null) {
   let totalCents = 0;
   let lastId = null;
 
@@ -534,6 +573,13 @@ async function getGespartCents() {
       .select('id, amount')
       .order('id', { ascending: true })
       .limit(500);
+
+    if (month) {
+      query = query
+        .eq('kind', 'restgeld')
+        .gte('entry_date', month.start)
+        .lte('entry_date', month.end);
+    }
 
     if (lastId !== null) query = query.gt('id', lastId);
 
