@@ -454,4 +454,42 @@ async function openReceipt(path) {
   window.open(data.signedUrl, '_blank');
 }
 
+async function getGespart() {
+  const { data, error } = await db.from('sparschwein').select('amount');
+  if (error) { console.error(error); return 0; }
+  return data.reduce((s, r) => s + Number(r.amount), 0);
+}
+
+async function renderSpar() {
+  const total = await getGespart();
+  const text = total.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
+  document.querySelectorAll('.spar-total').forEach(el => el.textContent = text);
+}
+
+async function addRestgeld(betrag, datum) {
+  betrag = parseFloat(String(betrag).replace(',', '.'));
+  if (!(betrag > 0)) return;
+  const { error } = await db.from('sparschwein').insert({
+    amount: betrag, kind: 'restgeld', entry_date: datum
+  });
+  if (error) { alert('Restgeld konnte nicht gespeichert werden: ' + error.message); return; }
+  renderSpar();
+}
+
+async function entnehmen() {
+  const inp = document.getElementById('entnahmeBetrag');
+  const total = await getGespart();
+  if (total <= 0) { alert('Das Sparschwein ist bereits leer.'); return; }
+  const eingabe = parseFloat(inp.value.replace(',', '.')) || total;
+  const { error } = await db.from('sparschwein').insert({
+    amount: -total, kind: 'entnahme', note: 'Entnommen: ' + eingabe
+  });
+  if (error) { alert('Fehler: ' + error.message); return; }
+  inp.value = '';
+  renderSpar();
+}
+
+document.getElementById('entnehmenButton')?.addEventListener('click', entnehmen);
+renderSpar();
+
 showTab('budgetSection');
