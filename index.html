@@ -5,103 +5,150 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Haushaltsplaner</title>
 
-  <link rel="apple-touch-icon" sizes="180x180" type="image/png"
-        href="./icon.png?v=2">
-  <meta name="apple-mobile-web-app-title" content="Einkauf"> 
+  <link rel="apple-touch-icon" sizes="180x180" type="image/png" href="./icon.png?v=2">
+  <meta name="apple-mobile-web-app-title" content="Einkauf">
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <div id="loginView" class="view hidden">
-  <form id="loginForm" class="card">
-    <h1>Haushaltsplaner</h1>
+    <form id="loginForm" class="card">
+      <h1>Haushaltsplaner</h1>
 
-    <label for="loginEmail">E-Mail</label>
-    <input id="loginEmail" name="username" type="email"
-           autocomplete="username" required>
+      <label for="loginEmail">E-Mail</label>
+      <input id="loginEmail" name="username" type="email" autocomplete="username" required>
 
-    <label for="loginPassword">Passwort</label>
-    <input id="loginPassword" name="password" type="password"
-           autocomplete="current-password" required>
+      <label for="loginPassword">Passwort</label>
+      <input id="loginPassword" name="password" type="password" autocomplete="current-password" required>
 
-    <button id="loginButton" type="submit">Anmelden</button>
-    <div id="loginStatus" class="status"></div>
-  </form>
-</div>
+      <button id="loginButton" type="submit">Anmelden</button>
+      <div id="loginStatus" class="status"></div>
+    </form>
+  </div>
 
   <div id="appView" class="view hidden">
     <header>
       <h1>🛒 Haushaltsplaner</h1>
-      <button id="logoutButton" class="small">Abmelden</button>
+      <button id="logoutButton" type="button">Abmelden</button>
     </header>
 
-    <section class="card">
-      <h2>Monat</h2>
+    <nav class="tabs">
+      <button type="button" class="tab-button active" data-tab="budget">Budget</button>
+      <button type="button" class="tab-button" data-tab="overview">Übersicht</button>
+      <button type="button" class="tab-button" data-tab="entries">Einkäufe</button>
+    </nav>
 
+    <div id="monthBar" class="card">
       <div class="row">
-        <button id="previousMonth" class="small">←</button>
+        <button type="button" id="previousMonth" class="small">←</button>
         <input id="monthInput" type="month">
-        <button id="nextMonth" class="small">→</button>
+        <button type="button" id="nextMonth" class="small">→</button>
+      </div>
+    </div>
+
+    <section id="tab-budget" class="tab-panel">
+      <div class="card">
+        <h2>Monatsbudget</h2>
+
+        <div class="summary">
+          <div>
+            <span>Budget</span>
+            <strong id="budgetSummary">0,00 €</strong>
+          </div>
+          <div>
+            <span>Ausgaben</span>
+            <strong id="spentSummary">0,00 €</strong>
+          </div>
+          <div>
+            <span>Rest</span>
+            <strong id="remainingSummary">0,00 €</strong>
+          </div>
+        </div>
+
+        <label for="budgetInput">Budget ändern</label>
+        <input id="budgetInput" type="text" inputmode="decimal" placeholder="z. B. 600,00">
+
+        <button type="button" id="saveBudgetButton">Budget speichern</button>
+        <div id="budgetStatus" class="status"></div>
       </div>
 
-      <label for="budgetInput">Monatsbudget</label>
-      <input id="budgetInput" type="text" inputmode="decimal">
+      <div class="card">
+        <h2>Einkauf erfassen</h2>
 
-      <button id="saveBudgetButton">Budget speichern</button>
+        <label for="purchaseDate">Datum</label>
+        <input id="purchaseDate" type="date">
+
+        <label for="purchaseAmount">Summe in Euro</label>
+        <input id="purchaseAmount" type="text" inputmode="decimal" placeholder="z. B. 23,45">
+
+        <label for="purchaseNote">Notiz</label>
+        <textarea id="purchaseNote" placeholder="z. B. Essen gegangen"></textarea>
+
+        <label for="purchasePhoto">Belegfoto</label>
+        <input id="purchasePhoto" type="file" accept="image/*">
+
+        <img id="photoPreview" class="preview hidden" alt="Belegvorschau">
+
+        <button type="button" id="savePurchaseButton">Speichern</button>
+        <div id="purchaseStatus" class="status"></div>
+      </div>
     </section>
 
-    <section class="card">
-      <h2>Einkauf erfassen</h2>
-
-      <label for="purchaseDate">Datum</label>
-      <input id="purchaseDate" type="date">
-
-      <label for="purchaseAmount">Summe in Euro</label>
-      <input id="purchaseAmount" type="text" inputmode="decimal" placeholder="z. B. 23,45">
-
-      <label for="purchaseNote">Notiz</label>
-      <textarea id="purchaseNote" placeholder="z. B. Essen gegangen"></textarea>
-
-      <label for="purchasePhoto">Belegfoto</label>
-      <input id="purchasePhoto" type="file" accept="image/*" capture="environment">
-
-      <img id="photoPreview" class="preview hidden" alt="Belegvorschau">
-
-      <button id="savePurchaseButton">Speichern</button>
-      <div id="purchaseStatus" class="status"></div>
-    </section>
-
-    <section class="card">
-      <h2>Übersicht</h2>
-
-      <div class="summary">
-        <div>
-          <span>Budget</span>
-          <strong id="budgetSummary">0,00 €</strong>
-        </div>
-        <div>
-          <span>Ausgaben</span>
-          <strong id="spentSummary">0,00 €</strong>
-        </div>
-        <div>
-          <span>Rest</span>
-          <strong id="remainingSummary">0,00 €</strong>
+    <section id="tab-overview" class="tab-panel hidden">
+      <div class="card">
+        <h2>Übersicht</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Tag</th>
+                <th>Ausgaben</th>
+                <th>Notiz</th>
+                <th>Beleg</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="overviewBody"></tbody>
+          </table>
         </div>
       </div>
+    </section>
 
-      <table>
-        <thead>
-          <tr>
-            <th>Tag</th>
-            <th>Ausgaben</th>
-            <th>Notiz</th>
-            <th>Beleg</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody id="overviewBody"></tbody>
-      </table>
+    <section id="tab-entries" class="tab-panel hidden">
+      <div class="card">
+        <h2>Alle Einkäufe</h2>
+
+        <label for="entriesMonth">Monat filtern</label>
+        <div class="row">
+          <input id="entriesMonth" type="month">
+          <button type="button" id="allMonthsButton" class="wide-small">Alle</button>
+        </div>
+
+        <label for="entriesSort">Sortierung</label>
+        <select id="entriesSort">
+          <option value="desc">Neueste zuerst</option>
+          <option value="asc">Älteste zuerst</option>
+        </select>
+
+        <div id="entriesSummary" class="status"></div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Datum</th>
+                <th>Betrag</th>
+                <th>Notiz</th>
+                <th>Beleg</th>
+                <th>Aktion</th>
+              </tr>
+            </thead>
+            <tbody id="entriesBody"></tbody>
+          </table>
+        </div>
+        <div id="entriesStatus" class="status"></div>
+      </div>
     </section>
 
     <div class="copyright">
