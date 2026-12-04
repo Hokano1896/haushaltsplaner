@@ -624,6 +624,52 @@ async function addRestgeld(cents, date) {
 
   if (error) throw error;
 }
+async function einzahlen() {
+  const button = $('einzahlenButton');
+  const input = $('einzahlungBetrag');
+  const status = $('einzahlungStatus');
+
+  if (!currentUser || button.disabled) return;
+
+  const cents = parseSparCents(input.value);
+
+  if (cents === null || cents <= 0) {
+    showMessage(
+      status,
+      'Bitte einen gültigen Betrag größer als 0 eingeben, z. B. 5,00.',
+      'error'
+    );
+    return;
+  }
+
+  button.disabled = true;
+  showMessage(status, 'Einzahlung wird gespeichert…', '');
+
+  try {
+    const { error } = await db.from('sparschwein').insert({
+      amount: cents / 100,
+      kind: 'einzahlung',
+      entry_date: formatDate(new Date())
+    });
+
+    if (error) throw error;
+
+    input.value = '';
+    showMessage(status, `${formatEuro(cents / 100)} eingezahlt.`, 'ok');
+    await renderSpar();
+  } catch (error) {
+    showMessage(status, `Einzahlung fehlgeschlagen: ${error.message}`, 'error');
+  } finally {
+    button.disabled = false;
+  }
+}
+
+$('einzahlenButton').addEventListener('click', einzahlen);
+
+
+
+
+
 
 async function entnehmen() {
   const button = $('entnehmenButton');
