@@ -45,7 +45,17 @@
       <h2>Gespartes</h2>
 
       <p>Gespart: <strong class="spar-total">0,00 €</strong></p>
+      <label for="einzahlungBetrag">Einzahlungsbetrag in Euro</label>
+<input
+  id="einzahlungBetrag"
+  type="text"
+  inputmode="decimal"
+  placeholder="z. B. 5,00"
+>
+<button type="button" id="einzahlenButton">Einzahlen</button>
+<div id="einzahlungStatus" class="status" role="status"></div>
 
+<hr>
       <label for="entnahmeBetrag">Entnommener Betrag in Euro</label>
       <input id="entnahmeBetrag" type="text" inputmode="decimal" placeholder="z. B. 10,00">
 
