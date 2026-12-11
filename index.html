@@ -45,22 +45,24 @@
       <h2>Gespartes</h2>
 
       <p>Gespart: <strong class="spar-total">0,00 €</strong></p>
-      <label for="einzahlungBetrag">Einzahlungsbetrag in Euro</label>
-<input
-  id="einzahlungBetrag"
-  type="text"
-  inputmode="decimal"
-  placeholder="z. B. 5,00"
->
-<button type="button" id="einzahlenButton">Einzahlen</button>
-<div id="einzahlungStatus" class="status" role="status"></div>
 
-<hr>
+      <label for="einzahlungBetrag">Einzahlungsbetrag in Euro</label>
+      <input
+        id="einzahlungBetrag"
+        type="text"
+        inputmode="decimal"
+        placeholder="z. B. 5,00"
+      >
+      <button type="button" id="einzahlenButton">Einzahlen</button>
+      <div id="einzahlungStatus" class="status" role="status"></div>
+
+      <hr>
+
       <label for="entnahmeBetrag">Entnommener Betrag in Euro</label>
       <input id="entnahmeBetrag" type="text" inputmode="decimal" placeholder="z. B. 10,00">
 
       <button type="button" id="entnehmenButton">Entnehmen</button>
-      <p>„Entnehmen“ setzt den Sparschwein-Stand auf 0,00 € zurück.</p>
+      <p>„Entnehmen“ zieht den eingegebenen Betrag vom Sparschwein ab. Bleibt das Feld leer, wird der gesamte Stand entnommen.</p>
     </div>
 
     <div id="monthBar" class="card">
@@ -156,8 +158,10 @@
 
         <label for="entriesSort">Sortierung</label>
         <select id="entriesSort">
-          <option value="desc">Neueste zuerst</option>
-          <option value="asc">Älteste zuerst</option>
+          <option value="desc">Datum: neueste zuerst</option>
+          <option value="asc">Datum: älteste zuerst</option>
+          <option value="amount_desc">Betrag: höchster zuerst</option>
+          <option value="amount_asc">Betrag: niedrigster zuerst</option>
         </select>
 
         <div id="entriesSummary" class="status"></div>
@@ -177,6 +181,44 @@
           </table>
         </div>
         <div id="entriesStatus" class="status"></div>
+      </div>
+
+      <div class="card">
+        <h2>Sparschwein-Verlauf</h2>
+
+        <label for="sparKindFilter">Art filtern</label>
+        <select id="sparKindFilter">
+          <option value="">Alle Buchungen</option>
+          <option value="einzahlung">Einzahlungen</option>
+          <option value="restgeld">Restgeld aus Einkäufen</option>
+          <option value="entnahme">Entnahmen</option>
+        </select>
+
+        <label for="sparSort">Sortierung</label>
+        <select id="sparSort">
+          <option value="date_desc">Datum: neueste zuerst</option>
+          <option value="date_asc">Datum: älteste zuerst</option>
+          <option value="amount_desc">Betrag: höchster zuerst</option>
+          <option value="amount_asc">Betrag: niedrigster zuerst</option>
+        </select>
+
+        <div id="sparHistorySummary" class="status"></div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Datum</th>
+                <th>Art</th>
+                <th>Betrag</th>
+                <th>Stand danach</th>
+                <th>Notiz</th>
+              </tr>
+            </thead>
+            <tbody id="sparHistoryBody"></tbody>
+          </table>
+        </div>
+        <div id="sparHistoryStatus" class="status"></div>
       </div>
     </section>
 
