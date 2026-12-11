@@ -5,8 +5,15 @@ let currentMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 let monthPurchases = [];
 let sparLoadId = 0;
 let monthLoadId = 0;
+let sparHistoryLoadId = 0;
 
 const $ = id => document.getElementById(id);
+
+const sparKindLabels = {
+  restgeld: 'Restgeld aus Einkauf',
+  einzahlung: 'Einzahlung',
+  entnahme: 'Entnahme'
+};
 
 function pad(n) {
   return String(n).padStart(2, '0');
@@ -150,6 +157,7 @@ db.auth.onAuthStateChange((event, session) => {
   } else {
     sparLoadId++;
     monthLoadId++;
+    sparHistoryLoadId++;
     setSparDisplay('—');
   }
 });
@@ -435,6 +443,8 @@ $('allMonthsButton').onclick = () => {
 };
 
 async function loadEntries() {
+  loadSparMovements();
+
   let query = db
     .from('purchases')
     .select('id, purchase_date, amount, note, receipt_path');
@@ -446,8 +456,17 @@ async function loadEntries() {
     query = query.gte('purchase_date', first).lte('purchase_date', last);
   }
 
-  const ascending = $('entriesSort').value === 'asc';
-  const { data, error } = await query.order('purchase_date', { ascending });
+  const sort = $('entriesSort').value;
+
+  if (sort === 'amount_desc' || sort === 'amount_asc') {
+    query = query
+      .order('amount', { ascending: sort === 'amount_asc' })
+      .order('purchase_date', { ascending: false });
+  } else {
+    query = query.order('purchase_date', { ascending: sort === 'asc' });
+  }
+
+  const { data, error } = await query;
 
   if (error) {
     showMessage($('entriesStatus'), error.message, 'error');
@@ -484,15 +503,15 @@ async function loadEntries() {
 
     const actionCell = el('td', null, 'actions');
 
-    const dateButton = el('button', 'Datum', 'table-button');
-    dateButton.type = 'button';
-    dateButton.onclick = () => changeEntryDate(item);
+    const editButton = el('button', 'Bearbeiten', 'table-button');
+    editButton.type = 'button';
+    editButton.onclick = () => editEntry(item);
 
     const deleteButton = el('button', 'Löschen', 'table-button danger');
     deleteButton.type = 'button';
     deleteButton.onclick = () => deleteEntry(item);
 
-    actionCell.append(dateButton, deleteButton);
+    actionCell.append(editButton, deleteButton);
     row.appendChild(actionCell);
     body.appendChild(row);
   });
@@ -517,22 +536,40 @@ async function deleteEntry(item) {
   loadMonth();
 }
 
-async function changeEntryDate(item) {
-  const input = prompt('Neues Datum im Format TT.MM.JJJJ:');
-  if (!input) return;
+async function editEntry(item) {
+  const dateInput = prompt('Datum (TT.MM.JJJJ):', formatDateDE(item.purchase_date));
+  if (dateInput === null) return;
 
-  const match = input.trim().match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+  const match = dateInput.trim().match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
 
   if (!match) {
     alert('Bitte das Datum so eingeben: 30.11.2026');
     return;
   }
 
-  const newDate = `${match[3]}-${pad(match[2])}-${pad(match[1])}`;
+  const amountInput = prompt(
+    'Betrag in €:',
+    Number(item.amount).toFixed(2).replace('.', ',')
+  );
+  if (amountInput === null) return;
+
+  const amount = parseAmount(amountInput);
+
+  if (!isFinite(amount) || amount <= 0) {
+    alert('Bitte einen gültigen Betrag größer als 0 eingeben.');
+    return;
+  }
+
+  const noteInput = prompt('Notiz:', item.note || '');
+  if (noteInput === null) return;
 
   const { error } = await db
     .from('purchases')
-    .update({ purchase_date: newDate })
+    .update({
+      purchase_date: `${match[3]}-${pad(match[2])}-${pad(match[1])}`,
+      amount,
+      note: noteInput.trim()
+    })
     .eq('id', item.id);
 
   if (error) {
@@ -624,6 +661,115 @@ async function addRestgeld(cents, date) {
 
   if (error) throw error;
 }
+
+async function fetchAllSpar() {
+  const rows = [];
+  const size = 1000;
+  let from = 0;
+
+  while (true) {
+    const { data, error } = await db
+      .from('sparschwein')
+      .select('id, amount, kind, entry_date, note')
+      .order('entry_date', { ascending: true })
+      .order('id', { ascending: true })
+      .range(from, from + size - 1);
+
+    if (error) throw error;
+
+    rows.push(...data);
+    if (data.length < size) break;
+    from += size;
+  }
+
+  return rows;
+}
+
+async function loadSparMovements() {
+  if (!currentUser) return;
+
+  const loadId = ++sparHistoryLoadId;
+  const status = $('sparHistoryStatus');
+
+  try {
+    const all = await fetchAllSpar();
+    if (loadId !== sparHistoryLoadId) return;
+
+    let running = 0;
+    all.forEach(row => {
+      running += Math.round(Number(row.amount) * 100);
+      row.balanceCents = running;
+    });
+
+    const month = $('entriesMonth').value;
+    const kind = $('sparKindFilter').value;
+    const sort = $('sparSort').value;
+
+    const rows = all.filter(row =>
+      (!month || row.entry_date.startsWith(month)) &&
+      (!kind || row.kind === kind)
+    );
+
+    rows.sort((a, b) => {
+      if (sort === 'amount_desc') return Number(b.amount) - Number(a.amount);
+      if (sort === 'amount_asc') return Number(a.amount) - Number(b.amount);
+
+      const cmp = a.entry_date.localeCompare(b.entry_date) || a.id - b.id;
+      return sort === 'date_asc' ? cmp : -cmp;
+    });
+
+    const inCents = rows
+      .filter(r => Number(r.amount) > 0)
+      .reduce((sum, r) => sum + Math.round(Number(r.amount) * 100), 0);
+
+    const outCents = rows
+      .filter(r => Number(r.amount) < 0)
+      .reduce((sum, r) => sum + Math.round(Number(r.amount) * 100), 0);
+
+    $('sparHistorySummary').textContent =
+      `${rows.length} Buchungen · Eingezahlt ${formatEuro(inCents / 100)} · ` +
+      `Entnommen ${formatEuro(Math.abs(outCents) / 100)} · ` +
+      `Aktueller Stand ${formatEuro(running / 100)}`;
+
+    const body = $('sparHistoryBody');
+    body.replaceChildren();
+
+    if (!rows.length) {
+      const row = el('tr');
+      const cell = el('td', 'Keine Buchungen gefunden.');
+      cell.colSpan = 5;
+      row.appendChild(cell);
+      body.appendChild(row);
+    }
+
+    rows.forEach(item => {
+      const row = el('tr');
+      row.appendChild(el('td', formatDateDE(item.entry_date)));
+      row.appendChild(el('td', sparKindLabels[item.kind] || item.kind));
+      row.appendChild(el(
+        'td',
+        formatEuro(item.amount),
+        Number(item.amount) < 0 ? 'negative' : ''
+      ));
+      row.appendChild(el('td', formatEuro(item.balanceCents / 100)));
+      row.appendChild(el('td', item.note || ''));
+      body.appendChild(row);
+    });
+
+    showMessage(status, '', '');
+  } catch (error) {
+    if (loadId === sparHistoryLoadId) {
+      showMessage(
+        status,
+        `Verlauf konnte nicht geladen werden: ${error.message}`,
+        'error'
+      );
+    }
+  }
+}
+
+$('sparKindFilter').onchange = loadSparMovements;
+$('sparSort').onchange = loadSparMovements;
 
 async function einzahlen() {
   const button = $('einzahlenButton');
