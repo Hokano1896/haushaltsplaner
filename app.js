@@ -197,4 +197,4 @@ $('savePurchaseButton').onclick = async () => {
   if (!currentUser) return;
 
   const userId = currentUser.id;
-  const purchaseDate
+  const purchaseDate = $('purchaseDate').value;
